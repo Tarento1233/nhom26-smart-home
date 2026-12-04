@@ -1,8 +1,8 @@
 param([int]$Port = 1880, [switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
-$nodeCommand = Get-Command node -ErrorAction SilentlyContinue
-$nodeExe = if ($nodeCommand) { $nodeCommand.Source } else { Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe' }
-if (-not (Test-Path -LiteralPath $nodeExe)) { throw 'Node.js not found. Install Node.js 22 or newer.' }
+. (Join-Path $PSScriptRoot 'find-node.ps1')
+$nodeExe = Find-NodeExe
+if (-not $nodeExe) { throw (Get-NodeNotFoundMessage) }
 $entry = Join-Path $PSScriptRoot 'node-red-service.cjs'
 if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'node_modules\aedes'))) { throw 'Run cai_dat_node_red.bat first.' }
 $dataDir = Join-Path $PSScriptRoot 'data'
@@ -23,6 +23,25 @@ if ($null -ne $existing) {
     Write-Host ('Node-RED is already running: https://localhost:' + $Port + '/dashboard/room')
     if (-not $NoBrowser) { Start-Process ('https://localhost:' + $Port + '/dashboard/room') }
     exit 0
+}
+$tcpPort = if ($env:IOT_MQTT_TCP_PORT) { [int]$env:IOT_MQTT_TCP_PORT } else { 1883 }
+$wsPort = if ($env:IOT_MQTT_WS_PORT) { [int]$env:IOT_MQTT_WS_PORT } else { 1884 }
+$tlsPort = if ($env:IOT_MQTT_TLS_PORT) { [int]$env:IOT_MQTT_TLS_PORT } else { 8883 }
+$securityCheckPath = if ($env:IOT_SECURITY_FILE) { $env:IOT_SECURITY_FILE } else { Join-Path $dataDir 'security.json' }
+if (Test-Path -LiteralPath $securityCheckPath) {
+    try {
+        $secObj = Get-Content -LiteralPath $securityCheckPath -Raw | ConvertFrom-Json
+        if (-not $env:IOT_MQTT_TCP_PORT -and $secObj.mqtt.port) { $tcpPort = [int]$secObj.mqtt.port }
+        if (-not $env:IOT_MQTT_WS_PORT -and $secObj.mqtt.wsPort) { $wsPort = [int]$secObj.mqtt.wsPort }
+        if (-not $env:IOT_MQTT_TLS_PORT -and $secObj.mqtt.tlsPort) { $tlsPort = [int]$secObj.mqtt.tlsPort }
+    } catch {}
+}
+$busy = Get-NetTCPConnection -LocalPort @($Port, $tcpPort, $wsPort, $tlsPort) -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($null -ne $busy) {
+    $owner = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $busy.OwningProcess) -ErrorAction SilentlyContinue
+    $cmdLine = if ($owner) { $owner.CommandLine } else { '' }
+    $ownerInfo = if ($cmdLine) { ' (' + $cmdLine + ')' } else { '' }
+    throw ('Port ' + $busy.LocalPort + ' is already used by PID ' + $busy.OwningProcess + $ownerInfo + '. Stop the other Node-RED/broker instance first.')
 }
 
 $env:PORT = [string]$Port

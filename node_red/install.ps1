@@ -3,12 +3,10 @@ $runtimeRoot = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-r
 $pnpm = Join-Path $runtimeRoot 'bin\fallback\pnpm.cmd'
 Push-Location $PSScriptRoot
 try {
-    $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
-    $nodeExe = if ($nodeCommand) { $nodeCommand.Source } else { Join-Path $runtimeRoot 'node\bin\node.exe' }
-    if (-not (Test-Path -LiteralPath $nodeExe)) { throw 'Install Node.js 22 or newer first.' }
+    . (Join-Path $PSScriptRoot 'find-node.ps1')
+    $nodeExe = Find-NodeExe
+    if (-not $nodeExe) { throw (Get-NodeNotFoundMessage) }
     $env:PATH = (Split-Path $nodeExe) + ';' + $env:PATH
-    $major = [int]((& $nodeExe --version).TrimStart('v').Split('.')[0])
-    if ($major -lt 22) { throw 'Node.js 22.13 or newer is required.' }
     & $nodeExe -e "require('node:sqlite')"
     if ($LASTEXITCODE -ne 0) { throw 'Install Node.js 22.13 or newer for SQLite support.' }
     if (Test-Path -LiteralPath $pnpm) {

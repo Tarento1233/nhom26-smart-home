@@ -3,7 +3,19 @@ $ErrorActionPreference = 'Stop'
 if (-not $OpenSsl) {
     $cmd = Get-Command openssl.exe -ErrorAction SilentlyContinue
     if ($cmd) { $OpenSsl = $cmd.Source }
-    else { $OpenSsl = Join-Path $env:ProgramFiles 'Git\usr\bin\openssl.exe' }
+    else {
+        $candidates = @(
+            (Join-Path $env:ProgramFiles 'Git\usr\bin\openssl.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Git\usr\bin\openssl.exe')
+        )
+        $gitCmd = Get-Command git.exe -ErrorAction SilentlyContinue
+        if ($gitCmd) {
+            $gitRoot = Split-Path -Parent (Split-Path -Parent $gitCmd.Source)
+            $candidates = @((Join-Path $gitRoot 'usr\bin\openssl.exe')) + $candidates
+        }
+        $found = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+        $OpenSsl = if ($found) { $found } else { Join-Path $env:ProgramFiles 'Git\usr\bin\openssl.exe' }
+    }
 }
 if (-not (Test-Path -LiteralPath $OpenSsl -PathType Leaf)) {
     throw 'OpenSSL not found. Install Git for Windows or pass -OpenSsl <full-path-to-openssl.exe>.'

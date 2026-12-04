@@ -97,6 +97,10 @@ def start_server():
                IOT_PREFERENCES_DIR=str(DATA / ('test-preferences-' + BASE.split('/')[-1])),
                IOT_SECURITY_FILE=str(SECURITY),IOT_DB_FILE=str(DB_FILE),IOT_MQTT_TCP_PORT=str(MQTT_PORT),IOT_MQTT_WS_PORT=str(WS_PORT),IOT_MQTT_TLS_PORT=str(TLS_PORT),IOT_MQTT_TLS_DIR=str(TLS_DIR),IOT_DISABLE_PROVISIONER='1')
     node = shutil.which("node")
+    if not node:
+        fallback_node = Path.home() / ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe"
+        if fallback_node.is_file():
+            node = str(fallback_node)
     assert node, "Node.js is required"
     server_log = (DATA / "test-e2e-node-red.log").open("a", encoding="utf-8")
     process = subprocess.Popen(
