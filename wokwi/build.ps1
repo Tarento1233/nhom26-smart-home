@@ -13,7 +13,7 @@ if (-not (Test-Path -LiteralPath $ArduinoCli -PathType Leaf)) {
     $ArduinoCli = $cliCommand.Source
 }
 
-$outputDir = Join-Path $PSScriptRoot 'build'
+$outputDir = Join-Path $PSScriptRoot 'build\tls'
 $sketchDir = Join-Path $outputDir 'source\sketch'
 $cacheDir = Join-Path $outputDir 'cache'
 New-Item -ItemType Directory -Path $sketchDir, $cacheDir -Force | Out-Null
@@ -23,6 +23,11 @@ New-Item -ItemType Directory -Path $sketchDir, $cacheDir -Force | Out-Null
 $sourcePath = Join-Path $PSScriptRoot 'sketch.ino'
 $stagedSourcePath = Join-Path $sketchDir 'sketch.ino'
 Copy-Item -LiteralPath $sourcePath -Destination $stagedSourcePath -Force
+$caHeader = Join-Path $PSScriptRoot 'mqtt_root_ca.h'
+if (-not (Test-Path -LiteralPath $caHeader -PathType Leaf)) {
+    throw 'Missing mqtt_root_ca.h. Run node_red/setup-mqtt-tls.ps1 first.'
+}
+Copy-Item -LiteralPath $caHeader -Destination (Join-Path $sketchDir 'mqtt_root_ca.h') -Force
 
 # Use .NET directly: Get-FileHash may be unavailable in the VS Code task shell.
 # Hash the staged copy so the manifest describes the source actually compiled.
@@ -35,6 +40,16 @@ try {
 finally {
     if ($null -ne $sourceStream) { $sourceStream.Dispose() }
     $sha256.Dispose()
+}
+
+$caHasher = [System.Security.Cryptography.SHA256]::Create()
+$caStream = $null
+try {
+    $caStream = [System.IO.File]::OpenRead((Join-Path $sketchDir 'mqtt_root_ca.h'))
+    $caHeaderSha256 = [BitConverter]::ToString($caHasher.ComputeHash($caStream)).Replace('-', '')
+} finally {
+    if ($null -ne $caStream) { $caStream.Dispose() }
+    $caHasher.Dispose()
 }
 
 $cliArgs = @()
@@ -61,6 +76,7 @@ foreach ($artifact in @('sketch.ino.merged.bin', 'sketch.ino.elf')) {
 $buildInfo = [ordered]@{
     source = 'sketch.ino'
     sourceSha256 = $sourceSha256
+    caHeaderSha256 = $caHeaderSha256
     fqbn = $Fqbn
     builtAt = [DateTimeOffset]::Now.ToString('o')
 }

@@ -11,6 +11,8 @@ def verify_dashboard(url, state, wait_for, control, data_dir, check, device_conn
         # Enable Dashboard's ECharts test hook for inspecting axes.
         page.add_init_script('window.Cypress = {};')
         errors = []
+        websockets = []
+        page.on('websocket', lambda ws: websockets.append(ws.url))
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(url + '/dashboard/room', wait_until='networkidle')
         if page.url.endswith('/login'):
@@ -21,6 +23,10 @@ def verify_dashboard(url, state, wait_for, control, data_dir, check, device_conn
             page.wait_for_url('**/dashboard/room')
         page.get_by_role('heading', name='Đèn sáng. Phòng mát. Thật dễ.').wait_for()
         page.get_by_text('Phòng đã kết nối', exact=True).wait_for()
+        # Socket.IO may initially poll over HTTPS before upgrading to WSS.
+        if not websockets:
+            page.wait_for_event('websocket', timeout=15000)
+        check('Dashboard uses HTTPS and secure WebSocket', page.url.startswith('https://') and bool(websockets) and all(u.startswith('wss://') for u in websockets))
         assert page.locator('.iot-demo').get_attribute('open') is None
         assert page.locator('.iot-history-group').first.is_hidden()
         check('First view explains the purpose and keeps technical settings collapsed')
@@ -153,10 +159,12 @@ def verify_dashboard(url, state, wait_for, control, data_dir, check, device_conn
         wait_for(lambda s: s['environment']['active'], 'prepare isolated empty room for voice page')
         control('occupancy', 0)
         wait_for(lambda s: s['motion']==0 and s['light']=='OFF', 'empty room for voice controls')
+        websockets.clear()
         page.goto(url + '/voice/voice.html', wait_until='networkidle')
         page.get_by_role('heading', name='Nói một câu, nhà làm ngay.').wait_for()
         assert page.evaluate('BASE')==state()['baseTopic'], 'Voice must use isolated MQTT prefix'
         expect(page.locator('#roomPill')).to_have_text('Phòng đã kết nối', timeout=20000)
+        check('Voice uses MQTT over WSS', any(u.startswith('wss://') and '/mqtt' in u for u in websockets) and all(u.startswith('wss://') for u in websockets))
         page.get_by_role('button', name='Bật đèn', exact=True).click()
         wait_for(lambda s: s['mode']=='MANUAL' and s['light']=='ON' and s['motion']==0, 'voice page sends light ON while away')
         page.locator('.voice-settings').first.locator('summary').click()

@@ -93,10 +93,10 @@ function app({ supported = true, ready = true } = {}) {
   };
   vm.runInNewContext(script, {
     document: { getElementById: node, createElement: () => new Element(), querySelectorAll: () => [] },
-    window: { SpeechRecognition: supported ? Recognition : undefined, speechSynthesis: synthesis },
+    window: { IOT_MQTT_CONFIG:{url:"wss://localhost:1884/mqtt"}, SpeechRecognition: supported ? Recognition : undefined, speechSynthesis: synthesis },
     speechSynthesis: synthesis,
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
-    mqtt: { connect: () => ({
+    mqtt: { connect: url => (assert.ok(url.startsWith("wss://")), {
       on: (event, handler) => { mqttHandlers[event] = handler; },
       subscribe: () => {},
       publish: (topic, payload) => publications.push({ topic, ...JSON.parse(payload) }),

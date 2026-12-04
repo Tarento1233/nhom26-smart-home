@@ -49,7 +49,9 @@ c.username_pw_set(account['username'],account['password'])
 c.will_set(f"{BASE}/status", "offline", retain=True)
 c.on_connect = on_connect
 c.on_message = on_message
-c.connect("127.0.0.1", config['mqtt']['port'], 30)
+tls_dir=Path(os.environ.get('IOT_MQTT_TLS_DIR',Path(__file__).resolve().parents[1]/'node_red/data/tls'))
+c.tls_set(ca_certs=str(tls_dir/'ca-cert.pem'))
+c.connect("127.0.0.1", int(os.environ.get('IOT_MQTT_TLS_PORT',config['mqtt'].get('tlsPort',8883))), 30)
 c.loop_start()
 try:
     while True:

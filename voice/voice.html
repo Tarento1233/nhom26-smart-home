@@ -147,7 +147,12 @@
 
 <script>
 const CONFIG = window.IOT_MQTT_CONFIG || {};
-const BROKER = CONFIG.url || "ws://127.0.0.1:1884/mqtt";
+const BROKER = CONFIG.url;
+// Fail closed: never fall back to an unencrypted MQTT connection.
+if (typeof BROKER !== "string" || !BROKER.startsWith("wss://")) {
+  document.getElementById("mqttPill").textContent = "Broker: thiếu cấu hình WSS";
+  throw new Error("MQTT WSS configuration required");
+}
 const BASE = CONFIG.base || "nhom26/room1";
 const T = {
   lightCmd: BASE + "/controller/actuator/light/cmd", acCmd: BASE + "/controller/actuator/ac/cmd",

@@ -84,7 +84,7 @@ Khởi động lại vẫn giữ dữ liệu. Nhóm chọn SQLite để chạy g
 Ba phần kết nối thành luồng: cảm biến, ESP32, MQTT, Node-RED và giao diện web;
 lệnh điều khiển đi theo chiều ngược lại. Nhóm đã kiểm tra logic và luồng điều
 khiển bằng MQTT. Hướng phát triển tiếp theo là triển khai phần cứng thực tế,
-bổ sung TLS và truy cập từ xa. Em xin hết phần trình bày.
+kiểm chứng TLS/WSS trên toàn bộ demo và bổ sung truy cập từ xa an toàn. Em xin hết phần trình bày.
 
 ## Chuẩn bị trước khi đứng nói
 
@@ -104,7 +104,7 @@ bổ sung TLS và truy cập từ xa. Em xin hết phần trình bày.
 - **Có đủ mọi chức năng của hình mẫu chưa?** Hình là kiến trúc tham khảo.
   Nhóm đã làm thiết bị mô phỏng, thu thập/điều khiển MQTT, giám sát kết nối,
   web, xác thực MQTT, phân quyền topic, SQLite và truy vấn lịch sử.
-  Chưa có PCB/vỏ hộp thật hoặc TLS/truy cập từ xa.
+  Chưa có PCB/vỏ hộp thật hoặc truy cập từ xa. Bản nâng cấp cấu hình MQTT TLS và HTTPS/WSS; chỉ công bố đã vận hành sau khi kiểm thử trên máy demo.
 - **SLEEP có phải low-power/deep sleep ESP32 không?** Không. Đây là tên chế độ
   lịch ban đêm của ứng dụng; firmware hiện vẫn chạy và duy trì MQTT.
 - **AUTO và SLEEP khác nhau thế nào?** SLEEP được chọn theo lịch 23:00–06:00
@@ -132,4 +132,4 @@ trả lời rõ các giới hạn trên nếu thầy hỏi.
 - Nếu thầy hỏi kiểm thử âm: tài khoản voice phát telemetry bị broker ngắt kết nối;
   thiết bị đăng ký phòng khác nhận SUBACK từ chối. Có kiểm thử tự động đi kèm.
 - Giải thích SQLite là database SQL lưu trên đĩa, có bảng/index/prepared statements,
-  không cần chạy thêm MySQL. Chưa nói rằng đã triển khai TLS hoặc máy lạnh vật lý.
+  không cần chạy thêm MySQL. Không khẳng định đã nghiệm thu TLS/WSS nếu chưa kiểm thử thực tế, hoặc đã điều khiển máy lạnh vật lý.

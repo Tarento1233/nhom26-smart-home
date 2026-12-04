@@ -1,5 +1,7 @@
 # Test nhanh bản mới — giữ 25°C, đèn theo người
 
+> Trước khi chạy bản TLS/WSS: tạo CA, tin cậy CA và build firmware cục bộ theo [hướng dẫn TLS](docs/HUONG_DAN_MQTT_TLS.md).
+
 Làm theo thứ tự. Dùng **Phòng tự động** trên dashboard, không cần kéo thanh DHT22
 hoặc kích PIR trong bài này. Nhiệt độ và người trong phòng là dữ liệu mô phỏng.
 
@@ -10,7 +12,7 @@ hoặc kích PIR trong bài này. Nhiệt độ và người trong phòng là d�
 - Mở `D:\IOT\khoi_dong_demo.bat` nếu hệ thống chưa chạy.
 - Bấm vào cửa sổ VS Code của đồ án, nhấn **Ctrl+Shift+B**, chờ **Build OK**.
 - Nhấn **F1**, chọn **Wokwi: Start Simulator**. Giữ mạch Wokwi hiển thị cạnh trình duyệt.
-- Mở [dashboard](http://localhost:1880/dashboard/room), nhấn **Ctrl+F5**.
+- Mở [dashboard](https://localhost:1880/dashboard/room), nhấn **Ctrl+F5**.
 - Chờ **Phòng đã kết nối**; LCD có **OK**. Chưa online thì chưa thử các bước dưới.
 
 ## 2. Bắt đầu một lượt mới
@@ -75,7 +77,7 @@ Giữ **Tôi ở trong phòng**:
 
 ## 7. Giọng nói và lịch ban đêm
 
-- Giữ Có người, mở [trang giọng nói](http://localhost:1880/voice/voice.html), nhấn Ctrl+F5.
+- Giữ Có người, mở [trang giọng nói](https://localhost:1880/voice/voice.html), nhấn Ctrl+F5.
 - Bấm micro, nói **“tắt đèn”**; chờ khoảng 2,5 giây sau câu nói hoặc bấm micro lần nữa.
   Đèn tắt, chuyển MANUAL. Nói **“nhiệt độ bao nhiêu”** để nghe nhiệt độ mô phỏng.
 - Trở lại dashboard, chọn **Tự động (AUTO)**. Trong Cài đặt thử nghiệm & số liệu chọn **23:00**.

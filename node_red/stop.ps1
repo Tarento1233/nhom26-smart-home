@@ -14,7 +14,7 @@ if (-not $processInfo.CommandLine.Contains($PSScriptRoot) -or -not $processInfo.
     throw 'This process does not belong to the project.'
 }
 try {
-    $stopUrl = 'http://127.0.0.1:' + $serviceInfo.port + '/flows/state'
+    $stopUrl = 'https://127.0.0.1:' + $serviceInfo.port + '/flows/state'
     $securityPath = if ($env:IOT_SECURITY_FILE) { $env:IOT_SECURITY_FILE } else { Join-Path $PSScriptRoot 'data\security.json' }
     $security = Get-Content -LiteralPath $securityPath -Raw | ConvertFrom-Json
     Invoke-RestMethod -Uri $stopUrl -Headers @{Authorization='Bearer '+$security.serviceToken} -Method Post -ContentType 'application/json' -Body '{"state":"stop"}' -TimeoutSec 5 | Out-Null

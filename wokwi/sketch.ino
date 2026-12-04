@@ -1,4 +1,7 @@
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <sys/time.h>
+#include "mqtt_root_ca.h"
 #include <PubSubClient.h>
 #include <DHT.h>
 #include <LiquidCrystal_I2C.h>
@@ -9,7 +12,7 @@
 
 const char *WIFI_SSID = "Wokwi-GUEST";
 const char *MQTT_HOST = "host.wokwi.internal";
-uint16_t mqttPort = 1883;
+uint16_t mqttPort = 8883;
 String mqttUsername, mqttPassword, provisionNonce, serialLine;
 unsigned long lastProvisionRequestMs = 0;
 
@@ -31,7 +34,7 @@ const char *T_MODE = BASE "/controller/mode";
 const char *T_ENV_CMD = BASE "/environment/cmd";
 const char *T_ENV_STATE = BASE "/environment/state";
 
-WiFiClient net;
+WiFiClientSecure net;
 PubSubClient mqtt(net);
 DHT dht(PIN_DHT, DHT22);
 LiquidCrystal_I2C lcd(0x27, 16, 2);
@@ -177,7 +180,7 @@ void onMessage(char *topic, byte *payload, unsigned int len) {
 }
 
 void connectMqtt() {
-  Serial.printf("MQTT connecting as %s... ", clientId.c_str());
+  Serial.printf("MQTT TLS connecting to %s:%u as %s... ", MQTT_HOST, mqttPort, clientId.c_str());
   // LWT: broker tự báo offline khi ESP32 mất kết nối
   if (mqtt.connect(clientId.c_str(), mqttUsername.c_str(), mqttPassword.c_str(), T_STATUS, 1, true, "offline")) {
     Serial.println("OK");
@@ -250,6 +253,7 @@ void setup() {
 
   provisionNonce = String(esp_random(), HEX);
   while (provisionNonce.length() < 8) provisionNonce = "0" + provisionNonce;
+  net.setCACert(MQTT_ROOT_CA);
   mqtt.setServer(MQTT_HOST, mqttPort);
   mqtt.setKeepAlive(30);
   mqtt.setSocketTimeout(10);
@@ -263,11 +267,21 @@ void loop() {
     if (c == '\n') {
       char nonce[17], username[41], password[65], extra;
       unsigned int port;
-      if (sscanf(serialLine.c_str(), "N26_AUTH %16s %u %40s %64s %c", nonce, &port, username, password, &extra) == 4 &&
-          provisionNonce == nonce && port > 0 && port <= 65535) {
-        mqttUsername = username; mqttPassword = password; mqttPort = port;
-        mqtt.setServer(MQTT_HOST, mqttPort);
-        Serial.println("Da nhan tai khoan MQTT qua serial cuc bo");
+      unsigned long epoch;
+      // Only accept the TLS provisioning format. Local serial is the trusted
+      // lab provisioning channel; the clock must be valid for X.509 checks.
+      if (sscanf(serialLine.c_str(), "N26_TLS_AUTH %16s %u %40s %64s %lu %c", nonce, &port, username, password, &epoch, &extra) == 5 &&
+          provisionNonce == nonce && port > 0 && port <= 65535 &&
+          epoch >= 1704067200UL && epoch <= 2147483647UL && mqttUsername.length() == 0) {
+        struct timeval tv = {};
+        tv.tv_sec = static_cast<time_t>(epoch);
+        if (settimeofday(&tv, nullptr) == 0) {
+          mqttUsername = username; mqttPassword = password; mqttPort = port;
+          mqtt.setServer(MQTT_HOST, mqttPort);
+          Serial.println("Da nhan tai khoan MQTT TLS va dong ho qua serial cuc bo");
+        } else {
+          Serial.println("Khong dat duoc dong ho; chua ket noi MQTT TLS");
+        }
       }
       serialLine = "";
     } else if (c != '\r') {

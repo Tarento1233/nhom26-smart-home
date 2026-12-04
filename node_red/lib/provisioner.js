@@ -36,7 +36,7 @@ function startProvisioner({config,database}){
       const lines=buffer.split(/\r?\n/);buffer=lines.pop();
       for(const line of lines){
         const nonce=line.match(/^N26_PROVISION ([0-9a-f]{8,16})$/i)?.[1];
-        if(nonce){current.write(`N26_AUTH ${nonce} ${config.mqtt.port} ${device.username} ${device.password}\n`);database.audit('device-provision',device.username,true,'Wokwi serial on localhost');}
+        if(nonce){current.write(`N26_TLS_AUTH ${nonce} ${config.mqtt.tlsPort} ${device.username} ${device.password} ${Math.floor(Date.now()/1000)}\n`);database.audit('device-provision',device.username,true,'Wokwi serial on localhost');}
       }
     });
   }

@@ -1,5 +1,7 @@
 # Test từ đầu đến cuối — Nhà thông minh nhóm 26
 
+> Trước khi chạy bản TLS/WSS: tạo CA, tin cậy CA và build firmware cục bộ theo [hướng dẫn TLS](docs/HUONG_DAN_MQTT_TLS.md).
+
 Bản hướng dẫn ngày 19/10/2026. Làm lần lượt; đối chiếu kết quả ở từng bước.
 Wokwi và nhận dạng giọng nói cần Internet. MQTT chạy bằng broker riêng có xác thực trên máy.
 
@@ -20,9 +22,9 @@ Bấm **Dừng trải nghiệm** khi muốn thực hiện các bài test kéo DH
 
    | Trang | Địa chỉ |
    |---|---|
-   | Dashboard | <http://localhost:1880/dashboard/room> |
-   | Giọng nói | <http://localhost:1880/voice/voice.html> |
-   | Flow Node-RED | <http://localhost:1880> |
+   | Dashboard | <https://localhost:1880/dashboard/room> |
+   | Giọng nói | <https://localhost:1880/voice/voice.html> |
+   | Flow Node-RED | <https://localhost:1880> |
    | Home Assistant, phần mở rộng | <http://localhost:8123> |
 
    Nếu dashboard chưa mở được, chạy `D:\IOT\khoi_dong_node_red.bat` rồi tải lại trang.
@@ -38,7 +40,7 @@ Bấm **Dừng trải nghiệm** khi muốn thực hiện các bài test kéo DH
    Chờ khoảng 10–30 giây; thời gian còn phụ thuộc mạng và broker.
 
    Kết quả cần thấy: LCD có nhiệt độ/độ ẩm và **OK**; Wokwi Terminal có
-   `WiFi OK`, `MQTT connecting ... OK`; dashboard báo **Phòng đã kết nối**.
+   `WiFi OK`, `MQTT TLS connecting ... OK`; dashboard báo **Phòng đã kết nối**.
    Nếu chưa đạt bước này, xem bảng xử lý lỗi cuối tài liệu trước khi thử lệnh.
 
 4. **Thiết lập điều kiện ban đầu.** Trên dashboard, mở **Cài đặt thử nghiệm & số liệu**,

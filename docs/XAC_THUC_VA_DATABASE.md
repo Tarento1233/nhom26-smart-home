@@ -5,7 +5,7 @@
 1. Dừng Wokwi và chạy `tat_node_red.bat`.
 2. Lấy code mới bằng `git pull --ff-only`, chạy lại `cai_dat_node_red.bat`.
    Cần Node.js **22.13 trở lên** để sử dụng SQLite tích hợp.
-3. Chạy `khoi_dong_demo.bat`. Dịch vụ tự tạo tài khoản và database trên máy này.
+3. Tạo và tin cậy CA, build firmware theo [hướng dẫn TLS](HUONG_DAN_MQTT_TLS.md), rồi chạy `khoi_dong_demo.bat`. Dịch vụ tự tạo tài khoản và database trên máy này.
 4. Mở `node_red/data/TAI_KHOAN_DEMO.txt`, dùng tên đăng nhập và mật khẩu để vào web.
 5. Chạy Wokwi trong VS Code bằng firmware mới. Giữ mô phỏng hiển thị.
    ESP32 tự nhận tài khoản qua cổng serial 4000 rồi đăng nhập broker.
@@ -26,7 +26,7 @@ Chạy toàn bộ launcher đi kèm, không chỉ import riêng `flows.json` và
 
 Web yêu cầu đăng nhập trước khi truy cập dashboard, voice, API và flow editor.
 Mật khẩu được kiểm tra bằng **scrypt với salt riêng**. Phiên đăng nhập tồn tại 8 giờ,
-cookie có `HttpOnly` và `SameSite=Strict`, database chỉ lưu hash của mã phiên.
+cookie có `HttpOnly`, `SameSite=Strict` và `Secure`, database chỉ lưu hash của mã phiên.
 Đăng xuất hủy phiên và ngắt kết nối dashboard của phiên đó.
 Trang đăng nhập giới hạn 10 lần sai trong 15 phút theo địa chỉ IP.
 Yêu cầu thay đổi dữ liệu có Origin khác máy chủ bị từ chối.
@@ -35,9 +35,10 @@ Broker Aedes chạy cùng dịch vụ Node-RED, chỉ lắng nghe **127.0.0.1**:
 
 | Cổng | Công dụng |
 |---|---|
-| 1880 HTTP | Web, API, flow editor |
-| 1883 MQTT TCP | ESP32 và controller |
-| 1884 WebSocket `/mqtt` | Trang giọng nói |
+| 1880 HTTPS/Socket.IO | Web, API, flow editor |
+| 1883 MQTT TCP | Controller và tích hợp nội bộ |
+| 1884 MQTT WSS `/mqtt` | Trang giọng nói |
+| 8883 MQTT TLS | ESP32 |
 | 4000 RFC2217 | Cổng serial do Wokwi mở; dịch vụ Windows kết nối để cấp tài khoản |
 
 Broker xác thực tài khoản trước CONNACK thành công. Sai hoặc không có tài khoản bị từ chối.
@@ -60,12 +61,12 @@ Script launcher/kiểm thử dùng token dịch vụ cục bộ, không gửi to
 
 ## Cấp tài khoản cho ESP32
 
-Wokwi VS Code có private gateway. ESP32 kết nối `host.wokwi.internal:1883` để đến broker Windows.
+Wokwi VS Code có private gateway. ESP32 kết nối `host.wokwi.internal:8883` để đến broker Windows.
 `wokwi.toml` mở RFC2217 cổng 4000. Khi chưa có tài khoản, firmware in thử thách
 `N26_PROVISION <nonce>`; dịch vụ trả tài khoản qua serial cùng nonce. Firmware kiểm tra nonce,
 lưu tài khoản trong RAM và kết nối MQTT có username/password.
 
-Firmware build sẵn dùng được trên các máy trong nhóm mà không chia sẻ mật khẩu cố định.
+Firmware TLS phải build riêng trên từng máy với CA công khai tương ứng. Không chia sẻ khóa riêng.
 Mỗi lần mô phỏng khởi động lại sẽ nhận tài khoản của máy đang chạy.
 Kênh serial này chỉ phục vụ mô phỏng cục bộ; phần cứng thật cần cách cấp khóa riêng.
 
@@ -125,7 +126,7 @@ Dịch vụ đồng bộ hash mới và thu hồi phiên của tài khoản đ�
 Home Assistant là phần tùy chọn. `publish_discovery.py` đọc tài khoản integration từ máy này.
 HA phải truy cập được broker trên cùng máy/network namespace hoặc qua đường chuyển tiếp cục bộ.
 Máy ảo HA cũ đang trỏ HiveMQ cần cấu hình lại kết nối và tài khoản; localhost trong VM là chính VM.
-Bản này chưa mở broker ra LAN/Internet và chưa cấu hình TLS.
+Bản nâng cấp TLS/WSS vẫn chưa mở broker ra LAN/Internet. MQTT nội bộ và RFC2217 vẫn là kết nối cục bộ không TLS.
 
 ## Kiểm thử
 

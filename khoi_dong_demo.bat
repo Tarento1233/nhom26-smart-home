@@ -14,11 +14,11 @@ echo    Home Assistant: http://localhost:8123
 echo [2/3] Node-RED + Dashboard...
 call "%~dp0khoi_dong_node_red.bat" -NoBrowser
 if errorlevel 1 exit /b 1
-start "" "http://localhost:1880/dashboard/room"
+start "" "https://localhost:1880/dashboard/room"
 echo [3/3] Wokwi trong VS Code...
 call "%~dp0mo_wokwi_vscode.bat"
 echo.
-echo Firmware da co san. Trong VS Code: F1 - Wokwi: Start Simulator.
-echo Chi can Ctrl+Shift+B khi da cai Arduino CLI va muon build lai firmware.
+echo Build firmware TLS rieng cho may nay bang Ctrl+Shift+B.
+echo Chi chay F1 - Wokwi: Start Simulator sau khi Build OK.
 echo Xep Wokwi va dashboard canh nhau de mo phong khong bi tam dung.
 echo Node-RED dang chay nen. Dung tat_node_red.bat de tat.

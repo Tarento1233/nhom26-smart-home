@@ -1,5 +1,7 @@
 # Nhà thông minh nhóm 26 — Node-RED + Wokwi trong VS Code
 
+> Trước khi chạy bản TLS/WSS: tạo CA, tin cậy CA và build firmware cục bộ theo [hướng dẫn TLS](../docs/HUONG_DAN_MQTT_TLS.md).
+
 Luồng chính: **cảm biến → ESP32/Wokwi → MQTT Aedes có xác thực → Node-RED → Dashboard**.
 Lệnh tay và rule được Node-RED xử lý rồi gửi về ESP32. Home Assistant/Matter
 và trang giọng nói dùng chung MQTT với luồng này.
@@ -96,17 +98,17 @@ Giữ tab Wokwi hiển thị cạnh dashboard: khi tab mô phỏng bị ẩn, Wo
 1. Bấm đúp `D:\IOT\khoi_dong_demo.bat` để bật Node-RED, mở VS Code và trang điều khiển căn phòng.
 2. Trong VS Code: **Ctrl+Shift+B**, chờ **Build OK**, rồi **F1 → Wokwi: Start Simulator**.
 3. Giữ mạch mô phỏng và dashboard hiển thị cạnh nhau.
-4. Mở dashboard <http://localhost:1880/dashboard/room>.
+4. Mở dashboard <https://localhost:1880/dashboard/room>.
    Chờ **Phòng đã kết nối**, thử đổi nhiệt độ DHT22 để xác nhận dữ liệu mới.
 
 | Giao diện | Địa chỉ |
 |---|---|
-| Dashboard | <http://localhost:1880/dashboard/room> |
-| Flow editor Node-RED | <http://localhost:1880> |
-| Điều khiển giọng nói | <http://localhost:1880/voice/voice.html> |
-| Log CSV | <http://localhost:1880/api/log.csv> |
-| Trạng thái JSON | <http://localhost:1880/api/status> |
-| 200 bản ghi log gần nhất | <http://localhost:1880/api/history> |
+| Dashboard | <https://localhost:1880/dashboard/room> |
+| Flow editor Node-RED | <https://localhost:1880> |
+| Điều khiển giọng nói | <https://localhost:1880/voice/voice.html> |
+| Log CSV | <https://localhost:1880/api/log.csv> |
+| Trạng thái JSON | <https://localhost:1880/api/status> |
+| 200 bản ghi log gần nhất | <https://localhost:1880/api/history> |
 | Home Assistant (nếu bật máy ảo) | <http://localhost:8123> |
 
 Chạy riêng Node-RED bằng `khoi_dong_node_red.bat`. Server chạy nền;
@@ -208,7 +210,7 @@ Tiền tố mặc định `nhom26/room1`:
 | `environment/state` | `{"protocol":1,"enabled":true,"seq":1}` | ESP32 xác nhận nguồn dữ liệu/khung mô hình |
 
 Nhận lại lệnh có `source: node-red` không chuyển MANUAL, tránh vòng lặp.
-Node-RED và ESP32 dùng broker riêng TCP 1883; voice dùng WebSocket 1884. Mọi kết nối MQTT cần tài khoản và được kiểm tra ACL theo vai trò.
+Node-RED dùng MQTT TCP nội bộ 1883; ESP32 dùng MQTT TLS 8883; voice dùng MQTT WSS 1884; Dashboard dùng HTTPS/Socket.IO 1880. Mọi kết nối MQTT cần tài khoản và được kiểm tra ACL theo vai trò.
 
 ## Cấu trúc và bàn giao
 
@@ -232,7 +234,7 @@ Nếu sửa flow trực tiếp trong editor, bấm Deploy để lưu. Build-flow
 nguồn nên cần export/giữ bản chỉnh bằng editor trước khi tạo lại.
 
 Trên máy khác: cài **Node.js ≥22.13**, clone toàn bộ repo, chạy
-`cai_dat_node_red.bat` rồi `khoi_dong_demo.bat`. Không chỉ import riêng flows.json:
+`cai_dat_node_red.bat`, cấu hình CA và build firmware cục bộ theo hướng dẫn TLS rồi `khoi_dong_demo.bat`. Không chỉ import riêng flows.json:
 flow cần các dịch vụ SQLite, tài khoản và broker do `node-red-service.cjs` khởi tạo.
 Nếu muốn ghép vào một hệ thống Node-RED khác, cần tích hợp các dịch vụ tương ứng.
 
@@ -247,14 +249,14 @@ python D:\IOT\test\test_node_red_e2e.py --browser
 
 Test đơn vị chạy rule thật và các sự kiện nhận dạng giọng nói giả lập.
 E2E chạy **Node-RED thật trên cổng 1881**, giả lập thiết bị MQTT dưới tiền tố
-ngẫu nhiên `nhom26/test-...`, broker thử riêng cổng 1885/1886, tài khoản và database riêng.
+ngẫu nhiên `nhom26/test-...`, broker thử riêng TCP 1885, WSS 1886 và TLS 1887, tài khoản và database riêng.
 Dữ liệu giả không đi vào topic/log sản xuất.
 E2E cần thư viện Python `paho-mqtt`; tùy chọn `--browser` cần thêm `playwright`
-và Google Chrome. Kết quả đã chạy: [KET_QUA_KIEM_THU.md](../KET_QUA_KIEM_THU.md).
+và Google Chrome đã tin cậy CA cục bộ. Kết quả lịch sử trước TLS/WSS: [KET_QUA_KIEM_THU.md](../KET_QUA_KIEM_THU.md).
 
 Server mặc định chỉ mở trên **localhost**. Bản này chưa được publish ra Internet;
 Wokwi và nhận giọng nói vẫn cần Internet. MQTT chạy cục bộ có xác thực và ACL.
-Wokwi phải đang chạy và hiển thị. Bản này chưa cấu hình TLS hoặc truy cập từ Internet.
+Wokwi phải đang chạy và hiển thị. Bản nâng cấp đã cấu hình TLS/WSS cho kết nối thiết bị và web; chưa cấu hình truy cập từ Internet. Cần kiểm thử thực tế theo hướng dẫn TLS.
 
 Nguồn: [Node-RED](https://nodered.org/docs/getting-started/local),
 [Dashboard 2.0](https://dashboard.flowfuse.com/getting-started.html),

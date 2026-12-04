@@ -70,9 +70,31 @@ test('Wokwi provisioning answers a valid challenge without embedding an account 
   try {
     const received=new Promise((resolve,reject)=>{
       const timeout=setTimeout(()=>reject(new Error('Provisioning timeout')),3000);
-      server.on('connection',socket=>{let buffer='';socket.on('data',data=>{buffer+=data.toString();if(buffer.includes('N26_AUTH deadbeef')){clearTimeout(timeout);resolve(buffer);}});});
+      server.on('connection',socket=>{let buffer='';socket.on('data',data=>{buffer+=data.toString();if(/N26_TLS_AUTH deadbeef 8883 test-device test-password \d+\n/.test(buffer)){clearTimeout(timeout);resolve(buffer);}});});
     });
-    provisioner=startProvisioner({config:{serialPort:server.address().port,mqtt:{port:1883},accounts:[{role:'device',username:'test-device',password:'test-password'}]},database:{audit(){}}});
-    assert.ok((await received).includes('N26_AUTH deadbeef 1883 test-device test-password\n'));
+    provisioner=startProvisioner({config:{serialPort:server.address().port,mqtt:{port:1883,tlsPort:8883},accounts:[{role:'device',username:'test-device',password:'test-password'}]},database:{audit(){}}});
+    const reply=(await received).match(/N26_TLS_AUTH deadbeef 8883 test-device test-password (\d+)\n/);
+    assert.ok(reply);assert.ok(Math.abs(Number(reply[1])-Math.floor(Date.now()/1000))<5);
   } finally {provisioner?.close();remote?.destroy();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Device and operator cannot authenticate on plaintext transport',()=>{
+  const {transportAllowed}=require('../node_red/lib/broker');
+  assert.equal(transportAllowed('device',false,false),false);
+  assert.equal(transportAllowed('device',false,true),false);
+  assert.equal(transportAllowed('device',true,false),true);
+  assert.equal(transportAllowed('operator',false,false),false);
+  assert.equal(transportAllowed('operator',false,true),true);
+  assert.equal(transportAllowed('controller',false,false),true);
+  assert.equal(transportAllowed('integration',false,false),true);
+});
+
+test('Web Origin checks scheme as well as host and port',()=>{
+  const {sameOrigin}=require('../node_red/lib/web-auth');
+  const req=origin=>({headers:{origin,host:'localhost:1880'}});
+  assert.equal(sameOrigin(req('https://localhost:1880')),true);
+  assert.equal(sameOrigin(req('http://localhost:1880')),false);
+  assert.equal(sameOrigin(req('https://other.invalid:1880')),false);
+  assert.equal(sameOrigin(req(undefined)),true);
 });

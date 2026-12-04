@@ -11,7 +11,7 @@ git clone https://github.com/Tarento1233/nhom26-smart-home.git
 cd nhom26-smart-home
 ```
 
-Chạy `cai_dat_node_red.bat`, sau đó `khoi_dong_demo.bat`.
+Chạy `cai_dat_node_red.bat`, tạo CA, tin cậy CA và build firmware theo [hướng dẫn TLS](docs/HUONG_DAN_MQTT_TLS.md), sau đó `khoi_dong_demo.bat`.
 Chi tiết: [Bắt đầu ở đây](BAT_DAU_O_DAY.md).
 
 ## Khi được báo có bản mới
@@ -28,7 +28,7 @@ git pull --ff-only
 Nếu Git báo thay đổi trên máy mình chưa được lưu, commit thay đổi trước hoặc nhờ
 người phụ trách ghép code. Không dùng lệnh xóa thay đổi để ép pull.
 Nếu có cập nhật dependency, chạy lại `cai_dat_node_red.bat`.
-Mở lại demo và nhấn Ctrl+F5 để lấy giao diện mới.
+Kiểm tra CA và build firmware cục bộ trước khi mở lại demo. Nhấn Ctrl+F5 để lấy giao diện mới.
 
 ## Chủ repo đưa bản sửa lên
 
@@ -50,8 +50,7 @@ node scripts/build-flows.cjs
 cd ..
 ```
 
-Nếu sửa firmware, build lại và commit `wokwi/sketch.ino`, hai file firmware
-được theo dõi cùng `wokwi/build/build-info.json` để người nhận chạy được ngay.
+Nếu sửa firmware, build lại trên máy mình và commit `wokwi/sketch.ino` cùng các script nguồn liên quan. Firmware TLS chứa CA riêng của từng máy; không commit `wokwi/build/`, `mqtt_root_ca.h`, `node_red/data/` hoặc file chứng chỉ/khóa riêng. Mỗi thành viên tự tạo CA và build.
 
 Repo chỉ theo dõi các thư mục Smart Home đã khai báo trong `.gitignore`.
 Các bài học khác, ZIP, log, thư viện đã cài và cấu hình riêng của máy không được đẩy lên.

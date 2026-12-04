@@ -4,7 +4,7 @@ const path=require('node:path');
 const {equal}=require('./database');
 const COOKIE='n26_session';
 function cookie(req){const raw=(req.headers.cookie||'').match(/(?:^|;\s*)n26_session=([A-Za-z0-9_-]+)/);return raw?.[1]||'';}
-function sameOrigin(req){if(!req.headers.origin)return true;try{return new URL(req.headers.origin).host===req.headers.host;}catch{return false;}}
+function sameOrigin(req){if(!req.headers.origin)return true;try{return new URL(req.headers.origin).origin===new URL('https://'+req.headers.host).origin;}catch{return false;}}
 function createWebAuth({config,database}) {
   const attempts=new Map(),sockets=new Set();
   function user(req){
@@ -37,19 +37,19 @@ function createWebAuth({config,database}) {
       const accepted=person?.role==='owner';database.audit('web-login',username,accepted);
       if(!accepted){attempts.set(ip,{since:a&&now-a.since<15*60000?a.since:now,count:a&&now-a.since<15*60000?a.count+1:1});return res.status(401).json({error:'Tên đăng nhập hoặc mật khẩu chưa đúng.'});}
       attempts.delete(ip);const token=database.createSession(username);
-      res.setHeader('Cache-Control','no-store');res.setHeader('Set-Cookie',`${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${req.secure?'; Secure':''}`);
+      res.setHeader('Cache-Control','no-store');res.setHeader('Set-Cookie',`${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800; Secure`);
       res.json({ok:true,redirect:'/dashboard/room'});
     });
     app.post('/logout',middleware,(req,res)=>{
       const token=cookie(req);database.deleteSession(token);
       for(const socket of sockets)if(cookie(socket.request)===token)socket.disconnect(true);
-      res.setHeader('Set-Cookie',`${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);res.redirect('/login');
+      res.setHeader('Set-Cookie',`${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0; Secure`);res.redirect('/login');
     });
     app.get('/api/mqtt-config.js',middleware,(req,res)=>{
       const account=config.accounts.find(a=>a.role==='operator');
-      const hostname=new URL('http://'+req.headers.host).hostname;
+      const hostname=new URL('https://'+req.headers.host).hostname;
       if(!['localhost','127.0.0.1','[::1]'].includes(hostname))return res.status(400).end();
-      const data={url:`ws://${hostname}:${config.mqtt.wsPort}/mqtt`,base:config.baseTopic,username:account.username,password:account.password};
+      const data={url:`wss://${hostname}:${config.mqtt.wsPort}/mqtt`,base:config.baseTopic,username:account.username,password:account.password};
       res.setHeader('Cache-Control','no-store');res.type('application/javascript').send('window.IOT_MQTT_CONFIG='+JSON.stringify(data).replace(/</g,'\\u003c')+';');
     });
     app.get('/api/database',middleware,(req,res)=>{res.setHeader('Cache-Control','no-store');res.json(database.summary());});

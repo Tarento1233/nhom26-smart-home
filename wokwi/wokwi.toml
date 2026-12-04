@@ -1,5 +1,5 @@
 [wokwi]
 version = 1
-firmware = "build/sketch.ino.merged.bin"
-elf = "build/sketch.ino.elf"
+firmware = "build/tls/sketch.ino.merged.bin"
+elf = "build/tls/sketch.ino.elf"
 rfc2217ServerPort = 4000

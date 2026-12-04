@@ -2,9 +2,9 @@
 
 Bản này dùng lại `sketch.ino` và `diagram.json` của đồ án: ESP32, DHT22, LDR,
 PIR, hai relay, LED vàng (đèn), LED xanh (máy lạnh), LCD I2C.
-Broker là Aedes trên máy Windows, ESP32 truy cập qua `host.wokwi.internal:1883`.
+Broker là Aedes trên máy Windows, ESP32 truy cập qua `host.wokwi.internal:8883`.
 Chạy Node-RED trước, rồi Wokwi VS Code với private gateway. Dịch vụ cấp tài khoản
-cho ESP32 qua serial RFC2217 cổng 4000. Firmware build sẵn không chứa mật khẩu.
+cho ESP32 qua serial RFC2217 cổng 4000. Firmware TLS chứa CA công khai riêng của máy, không chứa mật khẩu. Làm theo [hướng dẫn TLS](../docs/HUONG_DAN_MQTT_TLS.md) để tạo CA trước khi build.
 Chi tiết: [Authentication và Database](../docs/XAC_THUC_VA_DATABASE.md).
 
 ## Mở và chạy
@@ -21,11 +21,11 @@ Chi tiết: [Authentication và Database](../docs/XAC_THUC_VA_DATABASE.md).
    Khi mã hết hạn, dùng lại lệnh Request a New License để yêu cầu mã mới theo điều kiện của tài khoản.
    File nguồn, sơ đồ mạch và bộ biên dịch cục bộ vẫn sử dụng được khi license mô phỏng hết hạn.
 4. **Ctrl+Shift+B** để biên dịch. Chờ terminal báo **Build OK**.
-   Firmware có sẵn trong `build/` cũng dùng được khi chỉ cần chạy lại.
+   Chỉ dùng firmware trong `build/tls/` đã build với CA của máy này.
 5. **F1 → Wokwi: Start Simulator**. Chờ LCD hiện nhiệt độ và **OK**.
-   Serial Monitor sẽ có `WiFi OK` và `MQTT connecting ... OK`.
+   Serial Monitor sẽ có `WiFi OK` và `MQTT TLS connecting ... OK`.
 6. Mở Home Assistant: <http://localhost:8123>.
-   Trang giọng nói: <http://localhost:1880/voice/voice.html> (chạy bằng file demo).
+   Trang giọng nói: <https://localhost:1880/voice/voice.html> (chạy bằng file demo).
 
 Sau khi sửa `sketch.ino`, lưu file rồi **Ctrl+Shift+B**.
 Wokwi tự nạp lại firmware khi build xong. Chỉnh mạch trong `diagram.json`;
@@ -41,8 +41,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 Script dùng bộ Arduino CLI + ESP32 core + thư viện đã cài tại `D:\Tools\arduino`.
-Nó tạo bản sao nguồn đúng tên thư mục Arduino trong `build/source/sketch`,
-build cache tại `build/cache`, và xuất firmware về `build/`.
+Nó tạo bản sao nguồn đúng tên thư mục Arduino trong `build/tls/source/sketch`,
+build cache tại `build/tls/cache`, và xuất firmware về `build/tls/`.
 Chỉ sửa file nguồn `sketch.ino` ở thư mục ngoài.
 
 Nếu chuyển máy: cài Arduino CLI, board `esp32:esp32`, và bốn thư viện trong
@@ -60,8 +60,8 @@ Có thể chỉ định đường dẫn bộ công cụ:
 |---|---|
 | `sketch.ino` | Firmware nguồn để sửa |
 | `diagram.json` | Mạch gốc của nhóm |
-| `wokwi.toml` | Trỏ Wokwi tới firmware `.merged.bin` và ELF trong `build/` |
-| `build.ps1` | Biên dịch cục bộ, kiểm đầu ra, ghi checksum nguồn trong `build/build-info.json` |
+| `wokwi.toml` | Trỏ Wokwi tới firmware `.merged.bin` và ELF trong `build/tls/` |
+| `build.ps1` | Biên dịch cục bộ, kiểm đầu ra, ghi checksum nguồn trong `build/tls/build-info.json` |
 | `configure-intellisense.ps1` | Lấy đường dẫn thư viện và defines từ Arduino build để cấu hình VS Code; tự chạy sau mỗi build |
 | `.vscode/c_cpp_properties.json` | Cấu hình thư viện/compiler cho IntelliSense, tự tạo từ build trên máy hiện tại |
 | `.vscode/tasks.json` | Phím tắt build Ctrl+Shift+B |

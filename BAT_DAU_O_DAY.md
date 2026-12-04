@@ -1,7 +1,7 @@
 # Nhà thông minh nhóm 26 — bản bàn giao 23/10/2026
 
 Gói này có code ESP32/Wokwi, giao diện điều khiển, trang giọng nói, Node-RED,
-Home Assistant (tùy chọn), bộ kiểm thử và firmware đã build sẵn.
+Home Assistant (tùy chọn), bộ kiểm thử và script build firmware TLS cục bộ.
 
 ## Chạy trên máy Windows mới
 
@@ -11,18 +11,17 @@ Home Assistant (tùy chọn), bộ kiểm thử và firmware đã build sẵn.
    Kích hoạt Wokwi bằng tài khoản/license của người sử dụng.
 3. Chạy **`cai_dat_node_red.bat`** một lần và chờ báo cài đặt thành công.
    Các thư viện Node-RED sẽ được tải về máy này; cần Internet.
-4. Chạy **`khoi_dong_demo.bat`** để mở trang điều khiển và workspace Wokwi.
+4. Tạo và tin cậy CA, build firmware theo [hướng dẫn TLS](docs/HUONG_DAN_MQTT_TLS.md). Sau đó chạy **`khoi_dong_demo.bat`** để mở trang điều khiển và workspace Wokwi.
    Đăng nhập bằng tài khoản trong `node_red/data/TAI_KHOAN_DEMO.txt` vừa được tạo trên máy.
-5. Trong VS Code, nhấn **F1 → Wokwi: Start Simulator**. Gói đã có firmware
-   trong `wokwi/build/`, nên **không cần build lại để chạy thử bản này**.
+5. Trong VS Code, nhấn **F1 → Wokwi: Start Simulator** sau khi firmware TLS đã Build OK trong `wokwi/build/tls/`.
 6. Giữ tab Wokwi hiển thị cạnh dashboard. Chờ **Phòng đã kết nối**, rồi bấm
    **Bắt đầu trải nghiệm**. Trang giọng nói mở từ **Thích nói hơn bấm?**.
 
 | Trang | Địa chỉ trên máy đang chạy demo |
 |---|---|
-| Điều khiển căn phòng | http://localhost:1880/dashboard/room |
-| Điều khiển giọng nói | http://localhost:1880/voice/voice.html |
-| Flow Node-RED | http://localhost:1880 |
+| Điều khiển căn phòng | https://localhost:1880/dashboard/room |
+| Điều khiển giọng nói | https://localhost:1880/voice/voice.html |
+| Flow Node-RED | https://localhost:1880 |
 
 Home Assistant là phần mở rộng; không cần cài để dùng hai trang điều khiển.
 Dùng Chrome hoặc Edge và cho phép micro khi thử giọng nói. Wokwi và nhận giọng nói

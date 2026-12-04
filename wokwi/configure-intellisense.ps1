@@ -1,4 +1,4 @@
-param([string]$CompileDatabase = (Join-Path $PSScriptRoot 'build\cache\compile_commands.json'))
+param([string]$CompileDatabase = (Join-Path $PSScriptRoot 'build\tls\cache\compile_commands.json'))
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $CompileDatabase)) {

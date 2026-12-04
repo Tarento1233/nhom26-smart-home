@@ -1,5 +1,7 @@
 # Hướng dẫn chạy demo — Nhà thông minh nhóm 26
 
+> Trước khi chạy bản TLS/WSS: tạo CA, tin cậy CA và build firmware cục bộ theo [hướng dẫn TLS](docs/HUONG_DAN_MQTT_TLS.md).
+
 Luồng chính: **ESP32/Wokwi trong VS Code → MQTT → Node-RED → Dashboard**.
 Node-RED xử lý tự động, AUTO/MANUAL/SLEEP, lịch ban đêm và lưu SQLite và xuất CSV.
 
@@ -23,10 +25,10 @@ Bấm **Dừng trải nghiệm** trước khi làm kịch bản kéo cảm biế
 
 | Thành phần | Địa chỉ / file |
 |---|---|
-| Dashboard Node-RED | <http://localhost:1880/dashboard/room> |
-| Sơ đồ flow để trình thầy | <http://localhost:1880> |
-| Trang giọng nói | <http://localhost:1880/voice/voice.html> |
-| Log CSV | <http://localhost:1880/api/log.csv> |
+| Dashboard Node-RED | <https://localhost:1880/dashboard/room> |
+| Sơ đồ flow để trình thầy | <https://localhost:1880> |
+| Trang giọng nói | <https://localhost:1880/voice/voice.html> |
+| Log CSV | <https://localhost:1880/api/log.csv> |
 | Home Assistant (máy ảo, nếu dùng) | <http://localhost:8123> |
 | Hướng dẫn chi tiết, topic và kiểm thử | [node_red/README.md](node_red/README.md) |
 | Hướng dẫn Wokwi/license/build | [wokwi/README.md](wokwi/README.md) |

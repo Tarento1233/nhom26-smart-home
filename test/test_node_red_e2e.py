@@ -17,6 +17,7 @@ import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import socket
+import ssl
 
 import paho.mqtt.client as mqtt
 
@@ -27,7 +28,7 @@ DATA = NR / "data"
 DATA.mkdir(exist_ok=True)
 BASE = "nhom26/test-" + uuid.uuid4().hex[:12]
 PORT = 1881
-URL = f"http://127.0.0.1:{PORT}"
+URL = f"https://127.0.0.1:{PORT}"
 CHECKS = []
 process = None
 client = None
@@ -36,6 +37,8 @@ SECURITY = DATA / ("test-security-" + BASE.split("/")[-1] + ".json")
 DB_FILE = DATA / ("test-database-" + BASE.split("/")[-1] + ".sqlite")
 MQTT_PORT = 1885
 WS_PORT = 1886
+TLS_PORT = 1887
+TLS_DIR = Path(os.environ.get("IOT_MQTT_TLS_DIR", DATA / "tls")).resolve()
 server_log = None
 stopping = threading.Event()
 lock = threading.Lock()
@@ -54,7 +57,7 @@ def request(path, body=None):
     if SECURITY.exists():
         headers["Authorization"]="Bearer "+json.loads(SECURITY.read_text())["serviceToken"]
     req = Request(URL + path, data=data, headers=headers)
-    with urlopen(req, timeout=5) as response:
+    with urlopen(req, timeout=5, context=ssl.create_default_context(cafile=str(TLS_DIR / "ca-cert.pem"))) as response:
         content = response.read().decode("utf-8-sig")
         return json.loads(content) if "json" in response.headers.get("Content-Type", "") else content
 
@@ -92,7 +95,7 @@ def start_server():
     env = os.environ.copy()
     env.update(IOT_MQTT_BASE=BASE, IOT_LOG_FILE=str(DATA / (BASE.split('/')[-1]+'.csv')), PORT=str(PORT),
                IOT_PREFERENCES_DIR=str(DATA / ('test-preferences-' + BASE.split('/')[-1])),
-               IOT_SECURITY_FILE=str(SECURITY),IOT_DB_FILE=str(DB_FILE),IOT_MQTT_TCP_PORT=str(MQTT_PORT),IOT_MQTT_WS_PORT=str(WS_PORT),IOT_DISABLE_PROVISIONER='1')
+               IOT_SECURITY_FILE=str(SECURITY),IOT_DB_FILE=str(DB_FILE),IOT_MQTT_TCP_PORT=str(MQTT_PORT),IOT_MQTT_WS_PORT=str(WS_PORT),IOT_MQTT_TLS_PORT=str(TLS_PORT),IOT_MQTT_TLS_DIR=str(TLS_DIR),IOT_DISABLE_PROVISIONER='1')
     node = shutil.which("node")
     assert node, "Node.js is required"
     server_log = (DATA / "test-e2e-node-red.log").open("a", encoding="utf-8")
@@ -137,14 +140,17 @@ def connect_emulator():
     config=json.loads(SECURITY.read_text())
     device_account=next(a for a in config["accounts"] if a["role"]=="device")
     operator_account=next(a for a in config["accounts"] if a["role"]=="operator")
-    operator=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,client_id="n26-operator-"+uuid.uuid4().hex[:10])
+    operator=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,client_id="n26-operator-"+uuid.uuid4().hex[:10],transport="websockets")
+    operator.ws_set_options(path="/mqtt")
+    operator.tls_set(ca_certs=str(TLS_DIR / "ca-cert.pem"))
     operator.username_pw_set(operator_account["username"],operator_account["password"])
-    operator.connect("127.0.0.1",MQTT_PORT,30);operator.loop_start()
+    operator.connect("127.0.0.1",WS_PORT,30);operator.loop_start()
     addresses = ["127.0.0.1"]
     for address in addresses:
         connected = threading.Event()
         c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="n26-test-" + uuid.uuid4().hex[:10])
         c.username_pw_set(device_account["username"],device_account["password"])
+        c.tls_set(ca_certs=str(TLS_DIR / "ca-cert.pem"))
         c.will_set(BASE + "/status", "offline", 1, True)
 
         def on_connect(conn, user, flags, reason, props):
@@ -175,7 +181,7 @@ def connect_emulator():
 
         c.on_connect, c.on_message = on_connect, on_message
         try:
-            c.connect(address, MQTT_PORT, 30)
+            c.connect(address, TLS_PORT, 30)
             c.loop_start()
             if connected.wait(8):
                 client = c
@@ -229,7 +235,7 @@ try:
     print("Starting isolated Node-RED E2E run:", BASE, flush=True)
     start_server()
     from security_e2e import verify_security, verify_database
-    saved_cookie=verify_security(URL,json.loads(SECURITY.read_text()),check)
+    saved_cookie=verify_security(URL,json.loads(SECURITY.read_text()),check,tls_port=TLS_PORT,tls_dir=TLS_DIR)
     check("Actual Node-RED starts and authenticates with its private broker")
     connect_emulator()
     threading.Thread(target=heartbeat, daemon=True).start()
